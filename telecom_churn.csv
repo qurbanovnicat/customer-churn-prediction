@@ -1,0 +1,22 @@
+import numpy as np, pandas as pd
+
+np.random.seed(42)
+n = 2000
+tenure = np.random.randint(1, 73, size=n)
+contract = np.random.choice(['Month-to-Month', 'One Year', 'Two Year'], size=n, p=[0.55, 0.25, 0.20])
+internet = np.random.choice(['Fiber Optic', 'DSL', 'No Internet'], size=n, p=[0.48, 0.34, 0.18])
+monthly = np.round(np.clip(np.where(internet=='Fiber Optic', np.random.normal(85,15,n), np.where(internet=='DSL', np.random.normal(55,12,n), np.random.normal(25,5,n))), 18, 125), 2)
+total = np.clip(np.round(tenure * monthly + np.random.normal(0, 20, n), 2), monthly, None)
+calls = np.random.poisson(lam=1.8, size=n)
+payment = np.random.choice(['Electronic Check', 'Credit Card', 'Bank Transfer'], size=n, p=[0.42, 0.30, 0.28])
+support = np.random.choice(['Yes', 'No'], size=n, p=[0.40, 0.60])
+
+logit = -1.8 + np.where(contract=='Month-to-Month',1.5,np.where(contract=='One Year',-0.4,-1.4)) - 0.045*tenure + 0.025*(monthly-50) + 0.45*calls + np.where(support=='No',0.65,-0.3) + np.where(internet=='Fiber Optic',0.45,0) + np.where(payment=='Electronic Check',0.4,-0.1)
+churn = (np.random.rand(n) < 1/(1+np.exp(-logit))).astype(int)
+
+pd.DataFrame({
+    'Customer_ID': [f'CUST-{20001+i}' for i in range(n)], 'Tenure_Months': tenure,
+    'Contract_Type': contract, 'Internet_Service': internet, 'Monthly_Charges': monthly,
+    'Total_Charges': total, 'Support_Calls': calls, 'Tech_Support': support,
+    'Payment_Method': payment, 'Churn': churn
+}).to_csv('telecom_churn.csv', index=False)
